@@ -195,6 +195,10 @@ def _get_int(node: Element, tag: str, default: Any = None) -> Union[int, Any]:
                 text_value = text_value.replace('x', '0')[1:]
                 is_bin = all(x in '01' for x in text_value)
                 ret_value = int(text_value, 2) if is_bin else int(text_value)  # binary
+            elif text_value.startswith('0b'):
+                # also here there may be X:s, see above
+                text_value = text_value.replace('x', '0')[2:]
+                ret_value = int(text_value, 2)  # binary
             elif text_value.startswith('true'):
                 ret_value = 1
             elif text_value.startswith('false'):

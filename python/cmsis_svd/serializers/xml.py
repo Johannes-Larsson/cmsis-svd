@@ -59,10 +59,10 @@ class XMLSerializerBase:
 
     @classmethod
     def _to_text(cls, value: Union[str, int, bool, enum.Enum, list]) -> str:
-        if isinstance(value, (str, int, list)):
-            return str(value)
-        elif isinstance(value, bool):
+        if isinstance(value, bool): # bool is also instance of int, so need to check this special case first
             return str(value).lower()
+        elif isinstance(value, (str, int, list)):
+            return str(value)
         elif isinstance(value, enum.Enum):
             return cls._to_text(value.value)
         else:
@@ -97,7 +97,7 @@ class XMLSerializerBase:
         self, name: str, value: Union[str, int, bool, enum.Enum, list, None],
         formatter: Callable[[Any], str] = None
     ) -> Union[lxml.etree._Element, None]:
-        if value is not None:
+        if value is not None and value != "":
             return self.new_element(name, value, formatter)
 
     def new_attr_if_text(
@@ -162,7 +162,7 @@ class SVDEnumeratedValueXmlSerializer(XMLSerializerBase):
         self.new_element_if_text('name', self.enumerated_value.name)
         self.new_element_if_text('description', self.enumerated_value.description)
         self.new_element_if_text('value', self.enumerated_value.value, HEXA_FORMAT)
-        self.new_element_if_text('is_default', self.enumerated_value.is_default)
+        self.new_element_if_text('isDefault', self.enumerated_value.is_default)
         return self.root
 
 
@@ -235,17 +235,16 @@ class SVDFieldXmlSerializer(XMLSerializerBase):
     def to_xml(self) -> lxml.etree._Element:
         self.new_element('name', self.field.name)
         self.new_element_if_text('description', self.field.description)
-        self.new_element_if_text('description', self.field.access)
 
         if self.field.bit_offset is not None and self.field.bit_width is not None:
             self.new_element('bitOffset', self.field.bit_offset)
             self.new_element('bitWidth', self.field.bit_width)
-
-        if self.field.lsb is not None and self.field.msb is not None:
+        elif self.field.lsb is not None and self.field.msb is not None:
             self.new_element('lsb', self.field.lsb)
             self.new_element('msb', self.field.msb)
+        else:
+            self.new_element_if_text('bitRange', self.field.bit_range)
 
-        self.new_element_if_text('bitRange', self.field.bit_range)
         self.new_element_if_text('access', self.field.access)
         self.new_element_if_text('modifiedWriteValues', self.field.modified_write_values)
 
@@ -299,12 +298,13 @@ class SVDRegisterXmlSerializer(XMLSerializerBase, SVDDimElementGroupXmlSerialize
 
         self.new_element_if_text('readAction', self.register.read_action)
 
-        fields_node = self.new_element('fields')
-        for field in self.register.fields:
-            field_to_serialize = field
-            if isinstance(field, SVDFieldArray):
-                field_to_serialize = field.meta_field
-            fields_node.append(SVDFieldXmlSerializer(field_to_serialize).to_xml())
+        if len(self.register.fields) > 0:
+            fields_node = self.new_element('fields')
+            for field in self.register.fields:
+                field_to_serialize = field
+                if isinstance(field, SVDFieldArray):
+                    field_to_serialize = field.meta_field
+                fields_node.append(SVDFieldXmlSerializer(field_to_serialize).to_xml())
 
         return self.root
 
