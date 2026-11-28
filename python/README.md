@@ -153,6 +153,14 @@ mode with the development dependencies:
 cd cmsis-svd/python && pip install --editable .[DEV]
 ```
 
+The tests rely on the files in `cmsis-svd-data`.
+If you haven't already:
+
+```text
+cd cmsis-svd
+git clone --depth=1 -b main https://github.com/cmsis-svd/cmsis-svd-data.git
+```
+
 Then, to run the tests:
 
 ```text
